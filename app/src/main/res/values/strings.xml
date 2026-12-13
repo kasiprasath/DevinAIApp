@@ -8,6 +8,7 @@
     <string name="cannot_open_link">Cannot open this link</string>
     <string name="downloading">Downloading file…</string>
     <string name="download_started">Download started</string>
+    <string name="download_saved">File saved to Downloads</string>
     <string name="download_failed">Download failed</string>
     <string name="exit_title">Exit App</string>
     <string name="exit_confirmation">Are you sure you want to exit Devin AI?</string>
