@@ -2,7 +2,6 @@ package com.devinai.app
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -12,12 +11,10 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.Uri
 import android.os.Bundle
-import android.os.Environment
 import android.os.Message
 import android.view.View
 import android.view.WindowManager
 import android.webkit.CookieManager
-import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -54,6 +51,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var webView: WebView
+    private lateinit var downloads: WebViewDownloads
 
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private var customView: View? = null
@@ -189,9 +187,8 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = DevinWebViewClient()
         webView.webChromeClient = DevinWebChromeClient()
 
-        webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
-            handleDownload(url, userAgent, contentDisposition, mimeType)
-        }
+        downloads = WebViewDownloads(this)
+        downloads.install(webView)
 
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
     }
@@ -411,36 +408,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun handleDownload(
-        url: String,
-        userAgent: String,
-        contentDisposition: String,
-        mimeType: String
-    ) {
-        try {
-            val request = DownloadManager.Request(Uri.parse(url)).apply {
-                setMimeType(mimeType)
-                addRequestHeader("User-Agent", userAgent)
-                addRequestHeader("Cookie", CookieManager.getInstance().getCookie(url))
-                setDescription(getString(R.string.downloading))
-                setTitle(URLUtil.guessFileName(url, contentDisposition, mimeType))
-                setNotificationVisibility(
-                    DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
-                )
-                setDestinationInExternalPublicDir(
-                    Environment.DIRECTORY_DOWNLOADS,
-                    URLUtil.guessFileName(url, contentDisposition, mimeType)
-                )
-            }
-
-            val downloadManager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
-            downloadManager.enqueue(request)
-            Toast.makeText(this, R.string.download_started, Toast.LENGTH_SHORT).show()
-        } catch (e: Exception) {
-            Toast.makeText(this, R.string.download_failed, Toast.LENGTH_SHORT).show()
-        }
-    }
-
     private fun requestPermissions(
         permissions: Array<String>,
         callback: (Boolean) -> Unit
@@ -502,6 +469,7 @@ class MainActivity : AppCompatActivity() {
             cm.unregisterNetworkCallback(networkCallback)
             isNetworkCallbackRegistered = false
         }
+        downloads.close()
         destroyChildWebView()
         webView.destroy()
         super.onDestroy()
@@ -515,6 +483,11 @@ class MainActivity : AppCompatActivity() {
     // ── Custom WebViewClient ──────────────────────────────────────────────
 
     private inner class DevinWebViewClient : WebViewClient() {
+
+        override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+            super.onPageStarted(view, url, favicon)
+            downloads.cancelPageDownloads()
+        }
 
         override fun shouldOverrideUrlLoading(
             view: WebView,
@@ -533,6 +506,7 @@ class MainActivity : AppCompatActivity() {
             super.onPageFinished(view, url)
             isPageLoaded = true
             CookieManager.getInstance().flush()
+            downloads.onPageFinished(view, url)
             injectInputFixes()
         }
 

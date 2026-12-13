@@ -13,7 +13,7 @@ A production-ready Android WebView wrapper for [Devin AI](https://app.devin.ai/)
 - **Splash Screen** — Uses the Android 12+ SplashScreen API with backward compatibility.
 - **File Upload** — Supports file chooser for uploading files to Devin.
 - **Camera & Microphone** — Handles runtime permission requests for camera and mic access.
-- **Download Support** — Files downloaded from Devin are saved to the Downloads folder via DownloadManager.
+- **Download Support** — Devin attachments and regular web downloads are saved to the Android Downloads folder.
 - **Fullscreen Media** — Supports fullscreen video/media playback.
 - **Back Button** — Navigates web history first; exits the app only when there's no history left.
 - **Security** — HTTPS-only, no file access, no cleartext traffic, SSL errors are rejected.
