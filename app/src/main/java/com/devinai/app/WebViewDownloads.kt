@@ -198,7 +198,8 @@ internal class WebViewDownloads(private val activity: AppCompatActivity) {
                     setTitle(name)
                     setDescription(activity.getString(R.string.downloading))
                     setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                    setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
+                    // DownloadManager appends this as an encoded URI path.
+                    setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, Uri.encode(name))
                 }
                 val manager = activity.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
                 manager.enqueue(request)
